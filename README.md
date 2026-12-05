@@ -123,7 +123,7 @@ To take everything away: `sudo nft delete table inet ovos_netpolicy`.
 With [ovos-control-panel](https://github.com/OpenVoiceOS/ovos-control-panel)
 the plugin brings a page, **Network policy**, under Device: whether the policy
 is enforced, local only, where the policy comes from, every OVOS service with
-its mode, and what was refused today – in all twelve languages Emkay ships. The
+its mode, and what was refused today – in all fourteen languages Emkay ships. The
 page is described in `controlpanel.json` and its words are in
 `locale/<lang>/controlpanel.json` (generated from `tools/translations.py`); no
 code of the plugin runs in the panel. Local only itself is switched on
