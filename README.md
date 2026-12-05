@@ -1,5 +1,8 @@
 # <img src='res/icon.png' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-netpolicy
 
+> **Concept** – an idea being tried out: built, but not yet used day to day.
+> It may change a lot, or be dropped. Not in the Emkay store yet.
+
 Which of OpenVoiceOS' services may reach the internet – enforced in the
 device's own firewall, so a skill cannot go around it – and **local only**,
 switched by voice or from the control panel.
