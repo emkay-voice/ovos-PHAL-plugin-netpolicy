@@ -4,9 +4,9 @@ Which of OpenVoiceOS' services may reach the internet – enforced in the
 device's own firewall, so a skill cannot go around it – and **local only**,
 switched by voice or from the control panel.
 
-> **Status: first alpha.** `direct` and `blocked` per service, local only,
-> refusals reported on the bus, a page in the control panel. Tor and other
-> routes are designed ([docs/DESIGN.md](docs/DESIGN.md)) but not built.
+> **What it does today:** `direct` and `blocked` per service, local only,
+> refusals reported on the bus, and a page in the control panel. Tor and other
+> routes are designed ([docs/DESIGN.md](docs/DESIGN.md)) but not built yet.
 
 Made for [Emkay](https://github.com/emkay-voice/emkay) – for Emkay Home and
 any OpenVoiceOS on Linux – and works with
