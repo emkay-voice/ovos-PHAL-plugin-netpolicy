@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovos-PHAL-plugin-netpolicy"
-version = "0.1.1"
+version = "0.1.2"
 description = "OpenVoiceOS PHAL admin plugin: which of OVOS' services may reach the internet, enforced with nftables, and local only from the bus"
 readme = "README.md"
 license = {text = "Apache-2.0"}
