@@ -34,7 +34,7 @@ test = ["pytest"]
 Homepage = "https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy"
 Issues = "https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/issues"
 Emkay = "https://github.com/emkay-voice/emkay"
-Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-netpolicy/dev/res/icon.png"
+Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-netpolicy/main/res/icon.png"
 
 [project.entry-points."opm.phal.admin"]
 "ovos-PHAL-plugin-netpolicy" = "ovos_phal_plugin_netpolicy:NetPolicyAdminPlugin"

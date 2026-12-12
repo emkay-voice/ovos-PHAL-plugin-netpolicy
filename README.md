@@ -1,4 +1,4 @@
-# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-netpolicy/dev/res/icon.png' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-netpolicy
+# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-PHAL-plugin-netpolicy/main/res/icon.png' width='50' height='50' style='vertical-align:bottom'/> ovos-PHAL-plugin-netpolicy
 
 Which of OpenVoiceOS' services may reach the internet – enforced in the
 device's own firewall, so a skill cannot go around it – and **local only**,
@@ -6,7 +6,7 @@ switched by voice or from the control panel.
 
 > **What it does today:** `direct` and `blocked` per service, local only,
 > refusals reported on the bus, and a page in the control panel. Tor and other
-> routes are designed ([docs/DESIGN.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/dev/docs/DESIGN.md)) but not built yet.
+> routes are designed ([docs/DESIGN.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/main/docs/DESIGN.md)) but not built yet.
 
 Made for [Emkay](https://github.com/emkay-voice/emkay) – for Emkay Home and
 any OpenVoiceOS on Linux – and works with
@@ -74,7 +74,7 @@ Tried on ovos-installer user services in an unprivileged Proxmox LXC (Fedora
 caught by the re-apply rather than by the slice. Docker is not covered.
 **Known gap:** with systemd-resolved, names are looked up by resolved itself,
 so the names a blocked service asks for still leave the device even though
-the connections do not ([poc/README.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/dev/poc/README.md)).
+the connections do not ([poc/README.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/main/poc/README.md)).
 
 ## Install
 
