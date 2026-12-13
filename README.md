@@ -6,7 +6,7 @@ switched by voice or from the control panel.
 
 > **What it does today:** `direct` and `blocked` per service, local only,
 > refusals reported on the bus, and a page in the control panel. Tor and other
-> routes are designed ([docs/DESIGN.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/main/docs/DESIGN.md)) but not built yet.
+> routes are designed but parked ([docs/DESIGN.md](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/blob/main/docs/DESIGN.md), #6).
 
 Made for [Emkay](https://github.com/emkay-voice/emkay) – for Emkay Home and
 any OpenVoiceOS on Linux – and works with
