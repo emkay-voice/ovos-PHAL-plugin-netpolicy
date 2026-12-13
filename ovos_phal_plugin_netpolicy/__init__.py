@@ -30,7 +30,11 @@ Configuration, in mycroft.conf under PHAL.admin.ovos-PHAL-plugin-netpolicy:
     routes                {"ovos-core": "blocked", ...} by unit name
     lan_allow, lan_allow6 what stays open when blocked (private ranges)
     require_local_speech  true: refuse local only when STT or TTS is a server
+                          plugin and no on-device one is installed to switch to
     local_speech          more on-device STT/TTS modules than the known ones
+    local_only            {"stt": ..., "tts": ...}: the on-device plugins to
+                          switch to for local only (else the first installed
+                          known one); what was in use comes back when it goes off
     nflog_group           4711
     state_file            /var/lib/ovos-netpolicy/state.json (local only is
                           remembered across restarts)
@@ -61,7 +65,8 @@ STATE_FILE = "/var/lib/ovos-netpolicy/state.json"
 #: the policy only root can change
 ROOT_POLICY = "/etc/ovos-netpolicy/policy.json"
 #: what the policy says (the rest of the configuration is the plugin's own)
-POLICY_KEYS = ("default", "routes", "lan_allow", "lan_allow6", "require_local_speech", "local_speech")
+POLICY_KEYS = ("default", "routes", "lan_allow", "lan_allow6", "require_local_speech", "local_speech",
+               "local_only")
 #: how often a restarted service is looked for (s)
 WATCH_EVERY = 0.25
 #: the same unit, address and port again within this long is one refusal (s)
@@ -96,7 +101,12 @@ class NetPolicyAdminPlugin(AdminPlugin):
         self._recent = {}
         self._today = (time.strftime("%Y-%m-%d"), 0)
         self.nflog_error = ""
-        self.local_only = self._load_state().get("local_only", False)
+        state = self._load_state()
+        self.local_only = state.get("local_only", False)
+        #: the STT/TTS modules in use before local only moved speech onto the
+        #: device – put back when it goes off, also after a restart
+        self.speech_before = state.get("speech_before") or {}
+        self._installed = speech.installed
         # not the template's _on: older ovos-plugin-manager releases lack it
         self.handlers = [("ovos.local_only", self.handle_local_only),
                          ("ovos.local_only.status", self.handle_local_only_status),
@@ -144,7 +154,7 @@ class NetPolicyAdminPlugin(AdminPlugin):
         try:
             self.state_file.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.state_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"local_only": self.local_only}))
+            tmp.write_text(json.dumps({"local_only": self.local_only, "speech_before": self.speech_before}))
             os.replace(tmp, self.state_file)
         except OSError as e:
             LOG.error(f"netpolicy: could not save {self.state_file}: {e}")
@@ -261,21 +271,72 @@ class NetPolicyAdminPlugin(AdminPlugin):
         s = self.speech()
         return {"enabled": self.local_only, "stt": s["stt"], "tts": s["tts"]}
 
+    # -- speech on the device for local only (#3) ----------------------------
+
+    def local_switch(self) -> dict:
+        """{"stt": module, "tts": module} to switch to for local only – only
+        the ones that are a server plugin now; None when one of them has no
+        on-device plugin installed to switch to."""
+        s = self.speech()
+        wanted = self.policy.get("local_only") or {}
+        extra = self.policy.get("local_speech") or ()
+        switch = {}
+        for kind in ("stt", "tts"):
+            if s[f"{kind}_local"]:
+                continue
+            module = speech.pick(kind, self._installed(kind), wanted.get(kind, ""), extra)
+            if not module:
+                return None
+            switch[kind] = module
+        return switch
+
+    def set_speech(self, modules: dict):
+        """Write the STT/TTS modules to the user's mycroft.conf. ovos-audio and
+        the listener watch it and load the new plugin themselves."""
+        if not modules:
+            return
+        change = {kind: {"module": module} for kind, module in modules.items()}
+        if self._core_config is not None:            # tests
+            for kind, module in modules.items():
+                self._core_config[kind] = dict(self._core_config.get(kind) or {}, module=module)
+            return
+        try:
+            from ovos_config.config import update_mycroft_config
+            update_mycroft_config(change)
+            from ovos_config import Configuration
+            Configuration.reload()
+        except Exception as e:  # noqa: BLE001
+            LOG.error(f"netpolicy: could not switch speech: {e}")
+        self.bus.emit(Message("configuration.updated"))
+
     def handle_local_only(self, message: Message):
-        """Local only on or off. Refused, unchanged, when the device could not
-        hear or speak without the internet, or when the table cannot be
-        written (then nothing would be enforced)."""
+        """Local only on or off. Speech that runs on a server is moved onto
+        the device when an on-device plugin is installed, and back when local
+        only goes off. Refused, unchanged, when the device could not hear or
+        speak without the internet, or when the table cannot be written (then
+        nothing would be enforced)."""
         enabled = bool(message.data.get("enabled"))
         with self.lock:
             data = self._local_only_data()
-            if enabled and self.policy.get("require_local_speech", True) and not self.speech()["local"]:
-                self.bus.emit(message.response(dict(data, error="speech_not_local")))
-                return
+            switch = {}
+            if enabled and not self.local_only and not self.speech()["local"]:
+                switch = self.local_switch()
+                if switch is None and self.policy.get("require_local_speech", True):
+                    self.bus.emit(message.response(dict(data, error="speech_not_local")))
+                    return
+                switch = switch or {}
             if self.error and enabled:
                 self.bus.emit(message.response(dict(data, error=self.error)))
                 return
             changed = enabled != self.local_only
             self.local_only = enabled
+            if enabled and switch:
+                now = self.speech()
+                self.speech_before = {kind: now[kind] for kind in switch}
+                self.set_speech(switch)
+            elif not enabled and self.speech_before:
+                self.set_speech(self.speech_before)
+                self.speech_before = {}
             self.apply()
             self._save_state()
             data = self._local_only_data()

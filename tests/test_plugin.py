@@ -37,6 +37,7 @@ def make(cgroups, tmp_path):
         p = NetPolicyAdminPlugin(bus=bus, config=cfg, cgroup_root=cgroups, start=False,
                                  nft=nft or tables.append, root_policy=root_policy or tmp_path / "none.json")
         p._core_config = dict(speech)
+        p._installed = lambda kind: []              # no on-device plugins unless a test says so
         p.tables = tables
         made.append(p)
         return p
@@ -90,6 +91,46 @@ def test_no_local_only_when_speech_needs_a_server(make):
     p.policy["require_local_speech"] = False
     assert ask(p, "ovos.local_only", enabled=True)["enabled"]
 
+
+
+ON_DEVICE = {"stt": ["ovos-stt-plugin-server", "ovos-stt-plugin-vosk", "ovos-stt-plugin-fasterwhisper"],
+             "tts": ["ovos-tts-plugin-server", "ovos-tts-plugin-piper"]}
+
+
+def test_local_only_moves_speech_onto_the_device_and_back(make):
+    """#3: server speech is switched to on-device plugins, and back when local only goes off."""
+    p = make(speech=SERVER)
+    p._installed = ON_DEVICE.get
+    answer = ask(p, "ovos.local_only", enabled=True)
+    assert answer == {"enabled": True, "stt": "ovos-stt-plugin-fasterwhisper", "tts": "ovos-tts-plugin-piper"}
+    assert p.speech()["local"] and p.speech_before == {"stt": "ovos-stt-plugin-server",
+                                                       "tts": "ovos-tts-plugin-server"}
+    answer = ask(p, "ovos.local_only", enabled=False)
+    assert (answer["stt"], answer["tts"]) == ("ovos-stt-plugin-server", "ovos-tts-plugin-server")
+    assert p.speech_before == {}
+
+
+def test_the_plugins_asked_for_are_used(make):
+    p = make({"local_only": {"stt": "ovos-stt-plugin-vosk"}}, speech=SERVER)
+    p._installed = ON_DEVICE.get
+    assert ask(p, "ovos.local_only", enabled=True)["stt"] == "ovos-stt-plugin-vosk"
+
+
+def test_speech_comes_back_after_a_restart_while_offline(make):
+    p = make(speech=SERVER)
+    p._installed = ON_DEVICE.get
+    ask(p, "ovos.local_only", enabled=True)
+    again = make(speech=p.core_config())                 # started again, still offline
+    assert again.local_only and again.speech_before["stt"] == "ovos-stt-plugin-server"
+    answer = ask(again, "ovos.local_only", enabled=False)
+    assert (answer["stt"], answer["tts"]) == ("ovos-stt-plugin-server", "ovos-tts-plugin-server")
+
+
+def test_only_the_server_part_is_switched(make):
+    p = make(speech={"stt": {"module": "ovos-stt-plugin-server"}, "tts": {"module": "ovos-tts-plugin-piper"}})
+    p._installed = ON_DEVICE.get
+    ask(p, "ovos.local_only", enabled=True)
+    assert p.speech_before == {"stt": "ovos-stt-plugin-server"}
 
 def test_no_local_only_when_nothing_could_be_enforced(make):
     def broken(text):

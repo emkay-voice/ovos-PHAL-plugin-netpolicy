@@ -37,10 +37,18 @@ ovos.local_only.status   {}
 ovos.local_only.changed  {"enabled", "stt", "tts"}
 ```
 
-Local only is **refused** (`"error": "speech_not_local"`) while speech
-recognition or the voice is a server plugin: the device would neither hear
-nor speak. Choose on-device plugins first, or set `require_local_speech` to
-false if that is really what you want. It is remembered across restarts.
+When speech recognition or the voice is a server plugin, local only **moves
+it onto the device**: it switches `stt.module` / `tts.module` in the user's
+mycroft.conf to an installed on-device plugin – the one named in
+`local_only.stt` / `local_only.tts`, else the first installed one it knows –
+and puts back what was in use when local only goes off (also after a restart
+while offline). ovos-audio and the listener notice the change and load the
+new plugin themselves; no restart. The answer has the modules now in use.
+
+With no on-device plugin installed to switch to, local only is **refused**
+(`"error": "speech_not_local"`): the device would neither hear nor speak.
+Install one, or set `require_local_speech` to false if that is really what
+you want. It is remembered across restarts.
 
 Every refused connection is sent on the bus as an `ovos.network.request`
 entry with `"blocked": true` – the [network log's format](https://github.com/emkay-voice/emkay/blob/main/docs/network-log.md) –
@@ -105,8 +113,9 @@ and enable it for the PHAL admin service (`ovos-phal-admin`) in mycroft.conf:
 | `routes` | `{}` | mode per service: `"ovos-core"` or `"ovos-core.service"` |
 | `lan_allow` | private IPv4 ranges | what stays open when blocked |
 | `lan_allow6` | `::1`, `fe80::/10`, `fc00::/7`, `ff00::/8` | the same for IPv6 |
-| `require_local_speech` | `true` | refuse local only while STT or TTS is a server |
+| `require_local_speech` | `true` | refuse local only while STT or TTS is a server and no on-device plugin is installed to switch to |
 | `local_speech` | `[]` | more on-device STT/TTS modules than the known ones |
+| `local_only` | `{}` | `{"stt": ..., "tts": ...}`: the on-device plugins to switch to for local only |
 | `nflog_group` | `4711` | where refusals are read from |
 | `state_file` | `/var/lib/ovos-netpolicy/state.json` | remembers local only |
 

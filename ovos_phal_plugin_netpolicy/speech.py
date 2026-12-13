@@ -35,3 +35,29 @@ def check(config: dict, extra=()) -> dict:
     stt_local, tts_local = is_local(stt, "stt", extra), is_local(tts, "tts", extra)
     return {"stt": stt, "tts": tts, "stt_local": stt_local, "tts_local": tts_local,
             "local": stt_local and tts_local}
+
+
+def installed(kind: str) -> list:
+    """The STT or TTS plugins installed here (ovos-plugin-manager)."""
+    try:
+        if kind == "stt":
+            from ovos_plugin_manager.stt import find_stt_plugins
+            return list(find_stt_plugins())
+        from ovos_plugin_manager.tts import find_tts_plugins
+        return list(find_tts_plugins())
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def pick(kind: str, available, wanted: str = "", extra=()) -> str:
+    """The on-device plugin to switch to for local only: the one asked for
+    (``local_only.stt`` / ``local_only.tts``) when it is installed, else the
+    first installed one of the known list (then ``local_speech``) – "" when
+    there is none."""
+    available = list(available or ())
+    if wanted and wanted in available:
+        return wanted
+    for module in (LOCAL_STT if kind == "stt" else LOCAL_TTS) + tuple(extra or ()):
+        if module in available:
+            return module
+    return ""
