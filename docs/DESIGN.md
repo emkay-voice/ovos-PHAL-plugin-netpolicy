@@ -5,12 +5,22 @@ challenges that need solving before this plugin can be trusted. Items marked
 **[verify]** are assumptions that must be tested on a live system before code
 depends on them.
 
-> **Where it stands (0.0.1a1):** steps 1–4 of §9 are done for `direct` and
-> `blocked`: verified on ovos-installer user units (poc/README.md), and built
-> as the plugin, with local only from the bus and refusals read from NFLOG.
-> 5.1 is answered by blocking the whole `app.slice` by default; 5.4 (names
-> through systemd-resolved) is still open; Tor, backends and per-skill routes
-> are not built yet.
+> **Where it stands (0.1.4):** `direct`, `blocked` and local only are built:
+> verified on ovos-installer user units (poc/README.md), local only from the
+> bus moves speech onto the device (#3), and a restarted unit is caught at once
+> (#8). 5.1 is answered by blocking the whole `app.slice` by default.
+>
+> **Decided in December 2026:**
+> - **Tor is parked** (#6). In a voice assistant the cost is high – APIs that
+>   block or CAPTCHA exit nodes and 1–3 s extra per lookup (5.8), and all skills
+>   share one route (5.3) – while the most private part, speech, can now stay on
+>   the device. The design below stays as it was, for when it is picked up.
+> - **5.4 (names through systemd-resolved) stays a known gap** (#4): no data
+>   leaves, only the names a blocked service looks up. A stub resolver the
+>   plugin controls is the way if it is needed; it is not built until then.
+> - **Emkay Home** (#5): the plugin learns Docker/Podman containers by their
+>   cgroup, so local only keeps the LAN (satellites, Home Assistant). The
+>   ovos-installer option waits until it has run in Emkay Home for a while.
 
 ## 1. The idea
 
