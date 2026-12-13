@@ -224,12 +224,30 @@ class NetPolicyAdminPlugin(AdminPlugin):
             LOG.warning(f"netpolicy: could not remove the table: {e}")
 
     def _watch(self):
+        """Re-apply when an OVOS unit starts, stops or restarts. The kernel
+        says at once when a cgroup is made in system.slice or a user's
+        app.slice (inotify, #8), so a restarted blocked system unit is caught
+        the moment its new cgroup appears; every WATCH_EVERY the tree is
+        looked at anyway, for what inotify can't see (a new user manager)."""
+        from .inotify import Watcher
+        folders = [self.cgroup_root / "system.slice"] + \
+            [self.cgroup_root / path for path, _ in units.app_slices(self.cgroup_root)]
+        watcher = Watcher([str(f) for f in folders])
         seen = units.fingerprint(self.cgroup_root)
-        while not self.stopping.wait(WATCH_EVERY):
-            now = units.fingerprint(self.cgroup_root)
-            if now != seen:
-                self.apply()
-                seen = now
+        try:
+            while not self.stopping.is_set():
+                if watcher.active:
+                    watcher.wait(WATCH_EVERY)
+                elif self.stopping.wait(WATCH_EVERY):
+                    break
+                if self.stopping.is_set():
+                    break
+                now = units.fingerprint(self.cgroup_root)
+                if now != seen:
+                    self.apply()
+                    seen = now
+        finally:
+            watcher.close()
 
     # -- refusals --------------------------------------------------------------
 
