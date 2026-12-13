@@ -142,6 +142,10 @@ page is described in `controlpanel.json` and its words are in
 code of the plugin runs in the panel. Local only itself is switched on
 Guardian's Privacy page, as by voice.
 
+## Questions and ideas
+
+Ask, share an idea or show what you made in [Emkay's discussions](https://github.com/orgs/emkay-voice/discussions) – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/ovos-PHAL-plugin-netpolicy/issues).
+
 ## License
 
 Apache-2.0. Made by [emkay-voice](https://github.com/emkay-voice), maintained by Andreas Lorensen.
