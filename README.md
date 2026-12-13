@@ -67,9 +67,13 @@ ovos.netpolicy.reload    {} -> read the policy again and re-apply it
 - **Closed when in doubt.** For ovos-installer's user services, everything in
   the OVOS user's `app.slice` is refused unless its service is allowed. A
   service that was just restarted (and has a new cgroup the rules do not
-  know yet) is refused for the quarter of a second until the plugin has
-  re-applied the rules – never let out. The same user's shells, ssh and
-  `pip` are not OVOS and are left alone.
+  know yet) is refused until the plugin has re-applied the rules – never let
+  out. The same user's shells, ssh and `pip` are not OVOS and are left alone.
+- **At once.** The kernel tells the plugin the moment a unit's cgroup is made
+  (inotify on `system.slice` and the users' `app.slice`), so a restarted
+  service gets its rules right away – for a blocked *system* unit, which is
+  matched by its own cgroup, that is the gap that matters. The tree is
+  looked at every quarter of a second as well.
 - **It stays closed.** While anything is blocked, stopping the plugin leaves
   its table in place, so a restart of the admin service does not open a gap.
 - **The bus cannot open more than the policy.** Local only off returns to the
