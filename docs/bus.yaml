@@ -1,0 +1,29 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+emits:
+  configuration.updated:
+    when: write the STT/TTS modules to the user's mycroft.conf
+  ovos.local_only.changed:
+    when: local only on or off
+  ovos.local_only.response:
+    when: answers ovos.local_only
+    data: '{error}'
+  ovos.local_only.status.response:
+    when: answers ovos.local_only.status
+  ovos.netpolicy.reload.response:
+    when: answers ovos.netpolicy.reload
+    data: '{enforced, error}'
+  ovos.netpolicy.status.response:
+    when: answers ovos.netpolicy.status
+  ovos.network.request:
+    when: 'one refused connection: kept for the status, and sent on the bus in the network log''s format'
+listens:
+  ovos.local_only:
+    does: local only on or off
+  ovos.local_only.status:
+    does: answers whether local only is on, and where speech is heard and spoken
+  ovos.netpolicy.reload:
+    does: read this plugin's configuration again (as root wrote it) and re-apply
+  ovos.netpolicy.status:
+    does: answers with each service's mode (direct or blocked) and local only
